@@ -100,6 +100,13 @@ The seeded demo user is `alice@example.com` with password `Password123!`. Change
 | PATCH | `/api/users/:id` | JWT | Update a user |
 | DELETE | `/api/users/:id` | JWT | Delete a user |
 
+Railway route URLs:
+
+```text
+POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/register
+POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/login
+```
+
 ## Request examples
 
 ## JSON keys by operation

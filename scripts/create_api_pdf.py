@@ -314,6 +314,9 @@ def build_story():
     story.extend(
         [
             p("Every POST and PATCH request uses Content-Type: application/json. Send only the documented keys. Extra keys are rejected so students can see DTO validation clearly.", "BodyCustom"),
+            p("Railway route URLs:", "H2Custom"),
+            code("POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/register\n"
+                 "POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/login"),
             p("Register: POST /api/auth/register", "H2Custom"),
             make_table(
                 ["Key", "Type", "Required", "Rules"],

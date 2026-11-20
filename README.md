@@ -90,6 +90,10 @@ User emails are normalized to lowercase and must be unique. Passwords are hashed
 
 ## Login
 
+Railway login URL: `https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/login`
+
+Railway registration URL: `https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/register`
+
 ```json
 POST /api/auth/login
 Content-Type: application/json
