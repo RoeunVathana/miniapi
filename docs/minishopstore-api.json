@@ -175,9 +175,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           }
         }
       }
@@ -235,9 +232,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -260,9 +254,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -326,9 +317,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "409": {
             "$ref": "#/components/responses/Conflict"
           }
@@ -388,9 +376,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -414,9 +399,6 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -430,7 +412,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Use the accessToken returned by /auth/login or /auth/register. Admin role is required for write routes."
+        "description": "Use the accessToken returned by /auth/login or /auth/register for write routes."
       }
     },
     "parameters": {
@@ -491,9 +473,6 @@
       },
       "Unauthorized": {
         "description": "Missing, invalid, or expired JWT"
-      },
-      "Forbidden": {
-        "description": "The authenticated user does not have the admin role"
       }
     },
     "schemas": {
@@ -637,7 +616,6 @@
         "properties": {
           "name": {"type": "string", "minLength": 2, "maxLength": 100},
           "email": {"type": "string", "format": "email"},
-          "role": {"type": "string", "enum": ["customer", "admin"]},
           "isActive": {"type": "boolean"}
         }
       }

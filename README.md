@@ -52,13 +52,13 @@ To inspect the data, register the same PostgreSQL server in pgAdmin and open the
 | PATCH | `/api/users/:id` | Update a user |
 | DELETE | `/api/users/:id` | Delete a user |
 
-Product and user write routes require an admin JWT. Read routes and `/api/auth/register` are public.
+Product and user write routes require a valid JWT. Read routes and `/api/auth/register` are public.
 
 ## Example request
 
 ```json
 POST /api/products
-Authorization: Bearer YOUR_ADMIN_JWT
+Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
@@ -95,12 +95,12 @@ POST /api/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@example.com",
+  "email": "alice@example.com",
   "password": "Password123!"
 }
 ```
 
-Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for admin write routes. The seeded demo admin is `admin@example.com` with password `Password123!`; change it before production.
+Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for write routes. The seeded demo user is `alice@example.com` with password `Password123!`; change it before production.
 
 ## Security
 
@@ -108,9 +108,9 @@ Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for admi
 - Requests are limited to 100 per minute per client.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows only the origins in `CORS_ORIGINS`.
-- Product creation, updates, and deletes require an admin JWT.
-- User creation, updates, and deletes require an admin JWT.
-- Public `/api/auth/register` always creates an active `customer`; clients cannot self-assign `admin`.
+- Product creation, updates, and deletes require a valid JWT.
+- User creation, updates, and deletes require a valid JWT.
+- Public `/api/auth/register` always creates an active `customer`.
 
 ## Test the API
 
@@ -147,4 +147,4 @@ For production, use the database connection details from Railway in pgAdmin if y
 
 ## Security note
 
-The API key guard was replaced with JWT authentication. Passwords are hashed, admin-only write routes require a valid Bearer token, and `JWT_SECRET` must be a long random value in Railway.
+The API key guard was replaced with JWT authentication. Passwords are hashed, write routes require a valid Bearer token, and `JWT_SECRET` must be a long random value in Railway.

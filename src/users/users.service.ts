@@ -62,7 +62,6 @@ export class UsersService {
       data: {
         name: updateUserDto.name,
         email,
-        role: updateUserDto.role,
         isActive: updateUserDto.isActive,
       },
     });

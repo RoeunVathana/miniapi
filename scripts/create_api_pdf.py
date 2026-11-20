@@ -266,7 +266,7 @@ def build_story():
             code("GET https://miniapi-production-3e1bc0d9.up.railway.app/api/health"),
             p("The seeded API returns three products and two users. The request examples in requests.http can be opened in VS Code with a REST client extension.", "BodyCustom"),
             p("For local setup, create a database named minishopstore in pgAdmin, set DATABASE_URL in .env, then run the migration and seed commands.", "BodyCustom"),
-            p("The OpenAPI JSON file is docs/minishopstore-api.json. Import it into Swagger UI or Postman. Register and login are public; write routes require an admin JWT.", "BodyCustom"),
+            p("The OpenAPI JSON file is docs/minishopstore-api.json. Import it into Swagger UI or Postman. Register and login are public; write routes require a valid JWT.", "BodyCustom"),
             p("Deployment client settings:", "H2Custom"),
             code('{"baseUrl":"https://miniapi-production-3e1bc0d9.up.railway.app/api",\n'
                  ' "healthUrl":"https://miniapi-production-3e1bc0d9.up.railway.app/api/health",\n'
@@ -281,14 +281,14 @@ def build_story():
         ("Body size", "Rejects JSON and form bodies over 100 KB."),
         ("CORS", "Allows only origins listed in CORS_ORIGINS."),
         ("JWT auth", "Login returns a one-hour Bearer token; passwords are bcrypt-hashed."),
-        ("Admin role", "Product and user writes require a valid admin JWT."),
+        ("Authenticated writes", "Product and user writes require a valid JWT."),
         ("Registration", "Always creates an active customer; no self-assigned admin role."),
     ]
     story.append(make_table(["Protection", "What it does"], security_rows, [38 * mm, 132 * mm]))
     story.extend(
         [
             Spacer(1, 4 * mm),
-            p("Set a long random JWT_SECRET and a real CORS_ORIGINS value in Railway. Change the seeded demo admin password before production.", "BodyCustom"),
+            p("Set a long random JWT_SECRET and a real CORS_ORIGINS value in Railway. Change the seeded demo user password before production.", "BodyCustom"),
         ]
     )
 
@@ -299,14 +299,14 @@ def build_story():
         ("POST", "/api/auth/login", "Public", "Return a JWT"),
         ("GET", "/api/products", "Public", "List or filter products"),
         ("GET", "/api/products/:id", "Public", "Get one product"),
-        ("POST", "/api/products", "Admin JWT", "Create a product"),
-        ("PATCH", "/api/products/:id", "Admin JWT", "Update a product"),
-        ("DELETE", "/api/products/:id", "Admin JWT", "Delete a product"),
+        ("POST", "/api/products", "JWT", "Create a product"),
+        ("PATCH", "/api/products/:id", "JWT", "Update a product"),
+        ("DELETE", "/api/products/:id", "JWT", "Delete a product"),
         ("GET", "/api/users", "Public", "List or filter users"),
         ("GET", "/api/users/:id", "Public", "Get one user"),
-        ("POST", "/api/users", "Admin JWT", "Create a user"),
-        ("PATCH", "/api/users/:id", "Admin JWT", "Update a user"),
-        ("DELETE", "/api/users/:id", "Admin JWT", "Delete a user"),
+        ("POST", "/api/users", "JWT", "Create a user"),
+        ("PATCH", "/api/users/:id", "JWT", "Update a user"),
+        ("DELETE", "/api/users/:id", "JWT", "Delete a user"),
     ]
     story.append(make_table(["Method", "Route", "Auth", "Purpose"], endpoint_rows, [18 * mm, 58 * mm, 30 * mm, 64 * mm]))
 
@@ -326,8 +326,8 @@ def build_story():
             ),
             p("Registration returns a JWT and always creates a customer.", "SmallCustom"),
             p("Login: POST /api/auth/login", "H2Custom"),
-            code('{"email":"admin@example.com","password":"Password123!"}'),
-            p("Copy accessToken into Authorization: Bearer YOUR_ADMIN_JWT for admin routes.", "SmallCustom"),
+            code('{"email":"alice@example.com","password":"Password123!"}'),
+            p("Copy accessToken into Authorization: Bearer YOUR_JWT for write routes.", "SmallCustom"),
             p("Product insert: POST /api/products", "H2Custom"),
             make_table(
                 ["Key", "Type", "Required", "Rules"],
@@ -341,8 +341,8 @@ def build_story():
                 ],
                 [32 * mm, 35 * mm, 25 * mm, 78 * mm],
             ),
-            p("Product POST, PATCH, and DELETE require an admin JWT. Do not send id, createdAt, or updatedAt in an insert body.", "SmallCustom"),
-            p("User insert: POST /api/users (admin only)", "H2Custom"),
+            p("Product POST, PATCH, and DELETE require a JWT. Do not send id, createdAt, or updatedAt in an insert body.", "SmallCustom"),
+            p("User insert: POST /api/users (authenticated)", "H2Custom"),
             make_table(
                 ["Key", "Type", "Required", "Rules"],
                 [
@@ -351,10 +351,10 @@ def build_story():
                 ],
                 [32 * mm, 35 * mm, 25 * mm, 78 * mm],
             ),
-            p("The admin user route lowercases the email and assigns customer role. Use /api/auth/register for public registration with a password.", "SmallCustom"),
-            p("User update: PATCH /api/users/:id (admin only)", "H2Custom"),
+            p("The user route lowercases the email and assigns customer role. Use /api/auth/register for public registration with a password.", "SmallCustom"),
+            p("User update: PATCH /api/users/:id (authenticated)", "H2Custom"),
             code('{"name":"Updated Student","email":"updated@example.com",\n'
-                 ' "role":"customer","isActive":true}'),
+                 ' "isActive":true}'),
             p("Query and path keys", "H2Custom"),
             make_table(
                 ["Location", "Key", "Example", "Meaning"],
@@ -365,7 +365,7 @@ def build_story():
                 ],
                 [27 * mm, 31 * mm, 57 * mm, 55 * mm],
             ),
-            p("Request process: choose the method and route, add /api, login for a JWT, add Authorization: Bearer YOUR_ADMIN_JWT to protected writes, add the JSON header, send documented keys, then check the status code. 200 means read/update/delete succeeded, 201 means insert succeeded, 400 means validation failed, 401 means the token is missing or invalid, 403 means the user is not an admin, 404 means the record was not found, and 409 means the email is already used.", "BodyCustom"),
+            p("Request process: choose the method and route, add /api, login for a JWT, add Authorization: Bearer YOUR_JWT to protected writes, add the JSON header, send documented keys, then check the status code. 200 means read/update/delete succeeded, 201 means insert succeeded, 400 means validation failed, 401 means the token is missing or invalid, 404 means the record was not found, and 409 means the email is already used.", "BodyCustom"),
             p("Common 400 response:", "H2Custom"),
             code('{"statusCode":400,"error":"Bad Request",\n'
                  ' "message":"Validation failed",\n'
@@ -374,19 +374,19 @@ def build_story():
         ]
     )
 
-    story.extend([p("5. Request examples", "H1Custom"), p("Login as the seeded admin:", "H2Custom")])
+    story.extend([p("5. Request examples", "H1Custom"), p("Login as the seeded user:", "H2Custom")])
     story.append(
         code(
             "POST /api/auth/login\n"
             "Content-Type: application/json\n\n"
-            '{"email":"admin@example.com","password":"Password123!"}'
+            '{"email":"alice@example.com","password":"Password123!"}'
         )
     )
     story.extend([p("Create a product with the returned token:", "H2Custom")])
     story.append(
         code(
             "POST /api/products\n"
-            "Authorization: Bearer YOUR_ADMIN_JWT\n"
+            "Authorization: Bearer YOUR_JWT\n"
             "Content-Type: application/json\n\n"
             '{"name":"Mechanical Keyboard","price":79.99,\n'
             ' "category":"electronics","stock":15}'
@@ -405,9 +405,9 @@ def build_story():
     story.append(
         code(
             "PATCH /api/users/1\n"
-            "Authorization: Bearer YOUR_ADMIN_JWT\n"
+            "Authorization: Bearer YOUR_JWT\n"
             "Content-Type: application/json\n\n"
-            '{"isActive":false,"role":"customer"}'
+            '{"isActive":false}'
         )
     )
 
@@ -417,7 +417,7 @@ def build_story():
         ("2", "ProductsController", "Routes, params, query, request bodies"),
         ("3", "ProductsService", "Business logic and Prisma queries"),
         ("4", "DTO files", "Validation rules and HTTP 400 responses"),
-        ("5", "AuthService and guards", "JWT login and admin authorization"),
+        ("5", "AuthService and guard", "JWT login and authenticated writes"),
         ("6", "app.e2e-spec.ts", "Automated API behavior tests"),
     ]
     story.append(make_table(["Step", "File or topic", "Learning goal"], lesson_rows, [15 * mm, 65 * mm, 90 * mm]))

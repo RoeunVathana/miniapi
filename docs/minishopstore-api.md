@@ -65,10 +65,9 @@ npm run build
 - Each client is limited to 100 requests per minute.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows origins from `CORS_ORIGINS`.
-- Product creation, updates, and deletes require an admin JWT.
-- User creation, updates, and deletes require an admin JWT.
+- Product creation, updates, and deletes require a valid JWT.
+- User creation, updates, and deletes require a valid JWT.
 - Public `/api/auth/register` always creates an active customer.
-- A client cannot self-assign the admin role during registration.
 
 For production, set a long random value and do not commit it:
 
@@ -79,7 +78,7 @@ $env:CORS_ORIGINS="https://your-frontend.example"
 npm run start:prod
 ```
 
-The seeded demo admin is `admin@example.com` with password `Password123!`. Change it before production. Never commit `JWT_SECRET`.
+The seeded demo user is `alice@example.com` with password `Password123!`. Change it before production. Never commit `JWT_SECRET`.
 
 ## Endpoint reference
 
@@ -91,15 +90,15 @@ The seeded demo admin is `admin@example.com` with password `Password123!`. Chang
 | GET | `/api/products` | Public | List products |
 | GET | `/api/products?category=home` | Public | Filter products |
 | GET | `/api/products/:id` | Public | Get one product |
-| POST | `/api/products` | Admin JWT | Create a product |
-| PATCH | `/api/products/:id` | Admin JWT | Update a product |
-| DELETE | `/api/products/:id` | Admin JWT | Delete a product |
+| POST | `/api/products` | JWT | Create a product |
+| PATCH | `/api/products/:id` | JWT | Update a product |
+| DELETE | `/api/products/:id` | JWT | Delete a product |
 | GET | `/api/users` | Public | List users |
 | GET | `/api/users?role=admin` | Public | Filter users by role |
 | GET | `/api/users/:id` | Public | Get one user |
-| POST | `/api/users` | Admin JWT | Create a user record |
-| PATCH | `/api/users/:id` | Admin JWT | Update a user |
-| DELETE | `/api/users/:id` | Admin JWT | Delete a user |
+| POST | `/api/users` | JWT | Create a user record |
+| PATCH | `/api/users/:id` | JWT | Update a user |
+| DELETE | `/api/users/:id` | JWT | Delete a user |
 
 ## Request examples
 
@@ -125,15 +124,15 @@ Registration returns a JWT and creates a `customer`. Never send `role`, `isActiv
 
 ```json
 {
-  "email": "admin@example.com",
+  "email": "alice@example.com",
   "password": "Password123!"
 }
 ```
 
-Copy the returned `accessToken` into this header for admin routes:
+Copy the returned `accessToken` into this header for write routes:
 
 ```http
-Authorization: Bearer YOUR_ADMIN_JWT
+Authorization: Bearer YOUR_JWT
 ```
 
 ### Product insert: `POST /api/products`
@@ -147,13 +146,13 @@ Authorization: Bearer YOUR_ADMIN_JWT
 | `stock` | integer | Yes | 0-1,000,000 |
 | `imageUrl` | URL string | No | Must be a valid URL |
 
-Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert requires an admin JWT.
+Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert requires a JWT.
 
 ### Product update: `PATCH /api/products/:id`
 
 The body can contain any combination of the product keys above. All fields are optional, but at least one valid field should be sent.
 
-### User insert: `POST /api/users` (admin only)
+### User insert: `POST /api/users` (authenticated)
 
 | Key | Type | Required | Rules |
 | --- | --- | --- | --- |
@@ -164,13 +163,12 @@ The API lowercases the email and assigns `role: "customer"` and `isActive: true`
 
 ### User update: `PATCH /api/users/:id`
 
-User update requires an admin JWT. Accepted optional keys are:
+User update requires a JWT. Accepted optional keys are:
 
 ```json
 {
   "name": "Updated Student",
   "email": "updated@example.com",
-  "role": "customer",
   "isActive": true
 }
 ```
@@ -189,9 +187,9 @@ User update requires an admin JWT. Accepted optional keys are:
 2. Add `/api` before the route when using the deployed URL.
 3. Add `Content-Type: application/json` for POST and PATCH requests.
 4. Log in and copy the JWT for protected write routes.
-5. Add `Authorization: Bearer YOUR_ADMIN_JWT` to protected requests.
+5. Add `Authorization: Bearer YOUR_JWT` to protected requests.
 6. Send only the documented JSON keys.
-7. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `401` for missing/invalid tokens, `403` for a non-admin user, `404` for a missing record, and `409` for a duplicate email.
+7. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `401` for missing/invalid tokens, `404` for a missing record, and `409` for a duplicate email.
 
 ### Common 400 response
 
@@ -213,7 +211,7 @@ User update requires an admin JWT. Accepted optional keys are:
 
 ```http
 POST /api/products
-Authorization: Bearer YOUR_ADMIN_JWT
+Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
@@ -241,16 +239,15 @@ Content-Type: application/json
 
 The server lowercases the email, assigns the `customer` role, sets `isActive` to `true`, and returns a JWT.
 
-### Update a user as an admin
+### Update a user
 
 ```http
 PATCH /api/users/1
-Authorization: Bearer YOUR_ADMIN_JWT
+Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
-  "isActive": false,
-  "role": "customer"
+  "isActive": false
 }
 ```
 
@@ -266,4 +263,4 @@ Content-Type: application/json
 
 ## Production roadmap
 
-This project includes JWT authentication and admin role authorization. A production application should still add refresh tokens, password reset/email verification, secret management, audit logging, account lockout policies, and HTTPS.
+This project includes JWT authentication. A production application should still add refresh tokens, password reset/email verification, role authorization if needed, secret management, audit logging, account lockout policies, and HTTPS.
