@@ -8,6 +8,7 @@ MiniShopStore is a beginner-friendly NestJS REST API. It demonstrates:
 - DTO validation with class-validator
 - Product and user CRUD operations
 - Query filtering
+- Register/login authentication with bcrypt password hashing and JWTs
 - E2E API testing with Supertest
 - Basic API hardening with Helmet, throttling, and CORS
 
@@ -64,37 +65,41 @@ npm run build
 - Each client is limited to 100 requests per minute.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows origins from `CORS_ORIGINS`.
-- Product and user CRUD routes are public for classroom testing.
-- Public user registration always creates an active customer.
+- Product creation, updates, and deletes require an admin JWT.
+- User creation, updates, and deletes require an admin JWT.
+- Public `/api/auth/register` always creates an active customer.
 - A client cannot self-assign the admin role during registration.
 
 For production, set a long random value and do not commit it:
 
 ```powershell
 $env:NODE_ENV="production"
+$env:JWT_SECRET="replace-with-a-long-random-secret"
 $env:CORS_ORIGINS="https://your-frontend.example"
 npm run start:prod
 ```
 
-Warning: the API key guard is removed, so anyone who can reach the API can create, update, or delete records. Add JWT authentication and role authorization before using real customer data.
+The seeded demo admin is `admin@example.com` with password `Password123!`. Change it before production. Never commit `JWT_SECRET`.
 
 ## Endpoint reference
 
 | Method | Route | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/api/health` | Public | Check service status |
+| POST | `/api/auth/register` | Public | Register a customer and return a JWT |
+| POST | `/api/auth/login` | Public | Log in and return a JWT |
 | GET | `/api/products` | Public | List products |
 | GET | `/api/products?category=home` | Public | Filter products |
 | GET | `/api/products/:id` | Public | Get one product |
-| POST | `/api/products` | Public | Create a product |
-| PATCH | `/api/products/:id` | Public | Update a product |
-| DELETE | `/api/products/:id` | Public | Delete a product |
+| POST | `/api/products` | Admin JWT | Create a product |
+| PATCH | `/api/products/:id` | Admin JWT | Update a product |
+| DELETE | `/api/products/:id` | Admin JWT | Delete a product |
 | GET | `/api/users` | Public | List users |
 | GET | `/api/users?role=admin` | Public | Filter users by role |
 | GET | `/api/users/:id` | Public | Get one user |
-| POST | `/api/users` | Public | Register a customer |
-| PATCH | `/api/users/:id` | Public | Update a user |
-| DELETE | `/api/users/:id` | Public | Delete a user |
+| POST | `/api/users` | Admin JWT | Create a user record |
+| PATCH | `/api/users/:id` | Admin JWT | Update a user |
+| DELETE | `/api/users/:id` | Admin JWT | Delete a user |
 
 ## Request examples
 
@@ -104,6 +109,31 @@ All requests use JSON unless the method is a read-only `GET` request. Always sen
 
 ```http
 Content-Type: application/json
+```
+
+### Register: `POST /api/auth/register`
+
+| Key | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `name` | string | Yes | 2-100 characters |
+| `email` | email string | Yes | Valid and unique email |
+| `password` | string | Yes | 8-72 characters |
+
+Registration returns a JWT and creates a `customer`. Never send `role`, `isActive`, or password hashes.
+
+### Login: `POST /api/auth/login`
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "Password123!"
+}
+```
+
+Copy the returned `accessToken` into this header for admin routes:
+
+```http
+Authorization: Bearer YOUR_ADMIN_JWT
 ```
 
 ### Product insert: `POST /api/products`
@@ -117,24 +147,24 @@ Content-Type: application/json
 | `stock` | integer | Yes | 0-1,000,000 |
 | `imageUrl` | URL string | No | Must be a valid URL |
 
-Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert is public in this classroom configuration.
+Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert requires an admin JWT.
 
 ### Product update: `PATCH /api/products/:id`
 
 The body can contain any combination of the product keys above. All fields are optional, but at least one valid field should be sent.
 
-### User insert: `POST /api/users`
+### User insert: `POST /api/users` (admin only)
 
 | Key | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `name` | string | Yes | 2-100 characters |
 | `email` | email string | Yes | Must be a valid, unique email |
 
-The API lowercases the email, assigns `role: "customer"`, and assigns `isActive: true`. Do not send `id`, `role`, `isActive`, `createdAt`, or `updatedAt` during public registration.
+The API lowercases the email and assigns `role: "customer"` and `isActive: true`. For public registration, use `/api/auth/register` with a password.
 
 ### User update: `PATCH /api/users/:id`
 
-User update is public in this classroom configuration. Accepted optional keys are:
+User update requires an admin JWT. Accepted optional keys are:
 
 ```json
 {
@@ -158,8 +188,10 @@ User update is public in this classroom configuration. Accepted optional keys ar
 1. Choose the route and HTTP method.
 2. Add `/api` before the route when using the deployed URL.
 3. Add `Content-Type: application/json` for POST and PATCH requests.
-4. Send only the documented JSON keys.
-5. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `404` for a missing record, and `409` for a duplicate email.
+4. Log in and copy the JWT for protected write routes.
+5. Add `Authorization: Bearer YOUR_ADMIN_JWT` to protected requests.
+6. Send only the documented JSON keys.
+7. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `401` for missing/invalid tokens, `403` for a non-admin user, `404` for a missing record, and `409` for a duplicate email.
 
 ### Common 400 response
 
@@ -181,6 +213,7 @@ User update is public in this classroom configuration. Accepted optional keys ar
 
 ```http
 POST /api/products
+Authorization: Bearer YOUR_ADMIN_JWT
 Content-Type: application/json
 
 {
@@ -196,21 +229,23 @@ Content-Type: application/json
 ### Register a customer
 
 ```http
-POST /api/users
+POST /api/auth/register
 Content-Type: application/json
 
 {
   "name": "Bob Student",
-  "email": "bob@example.com"
+  "email": "bob@example.com",
+  "password": "Password123!"
 }
 ```
 
-The server lowercases the email, assigns the `customer` role, and sets `isActive` to `true`.
+The server lowercases the email, assigns the `customer` role, sets `isActive` to `true`, and returns a JWT.
 
 ### Update a user as an admin
 
 ```http
 PATCH /api/users/1
+Authorization: Bearer YOUR_ADMIN_JWT
 Content-Type: application/json
 
 {
@@ -225,9 +260,10 @@ Content-Type: application/json
 2. Follow a request into `ProductsController` or `UsersController`.
 3. Move through the controller into the service.
 4. Change a DTO validation rule and observe the HTTP 400 response.
-5. Add a new route and write an e2e test for it.
-6. Open the PostgreSQL tables in pgAdmin and compare them with the Prisma schema.
+5. Read `AuthService`, `JwtAuthGuard`, and `RolesGuard` to understand login and authorization.
+6. Add a new route and write an e2e test for it.
+7. Open the PostgreSQL tables in pgAdmin and compare them with the Prisma schema.
 
 ## Production roadmap
 
-This project is intentionally public for classroom testing. A production application should add JWT or session authentication, hashed passwords, database-backed role authorization, secret management, audit logging, and HTTPS before allowing writes.
+This project includes JWT authentication and admin role authorization. A production application should still add refresh tokens, password reset/email verification, secret management, audit logging, account lockout policies, and HTTPS.

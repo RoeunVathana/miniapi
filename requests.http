@@ -1,6 +1,29 @@
 @baseUrl = https://miniapi-production-3e1bc0d9.up.railway.app/api
 # These write examples change the Railway database. Use sample IDs carefully.
 
+### Login as the seeded admin
+# Demo credentials: change them before production.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "Password123!"
+}
+
+@adminToken = {{login.response.body.accessToken}}
+
+### Register a customer
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bob Student",
+  "email": "bob.student@example.com",
+  "password": "Password123!"
+}
+
 ### Health check
 GET {{baseUrl}}/health
 
@@ -15,6 +38,7 @@ GET {{baseUrl}}/products/1
 
 ### Create a product
 POST {{baseUrl}}/products
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -28,6 +52,7 @@ Content-Type: application/json
 
 ### Update a product
 PATCH {{baseUrl}}/products/1
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -37,6 +62,7 @@ Content-Type: application/json
 
 ### Delete a product
 DELETE {{baseUrl}}/products/3
+Authorization: Bearer {{adminToken}}
 
 ### List users
 GET {{baseUrl}}/users
@@ -46,6 +72,7 @@ GET {{baseUrl}}/users?role=admin
 
 ### Create a user
 POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -55,6 +82,7 @@ Content-Type: application/json
 
 ### Update a user
 PATCH {{baseUrl}}/users/1
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -63,3 +91,4 @@ Content-Type: application/json
 
 ### Delete a user
 DELETE {{baseUrl}}/users/2
+Authorization: Bearer {{adminToken}}

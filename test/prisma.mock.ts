@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../src/database/prisma.service';
 import { UserRole } from '../src/users/interfaces/user.interface';
 
@@ -18,6 +19,7 @@ type UserRow = {
   id: number;
   name: string;
   email: string;
+  passwordHash?: string | null;
   role: UserRole;
   isActive: boolean;
   createdAt: Date;
@@ -70,6 +72,7 @@ export function createPrismaMock() {
       id: 1,
       name: 'Alice Customer',
       email: 'alice@example.com',
+      passwordHash: bcrypt.hashSync('Password123!', 4),
       role: 'customer',
       isActive: true,
       createdAt: now(),
@@ -79,6 +82,7 @@ export function createPrismaMock() {
       id: 2,
       name: 'Admin User',
       email: 'admin@example.com',
+      passwordHash: bcrypt.hashSync('Password123!', 4),
       role: 'admin',
       isActive: true,
       createdAt: now(),

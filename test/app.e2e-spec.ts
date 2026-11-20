@@ -8,6 +8,7 @@ import { createPrismaMock } from './prisma.mock';
 
 describe('MiniShopStore API (e2e)', () => {
   let app: INestApplication;
+  let adminToken = '';
   const prismaMock = createPrismaMock();
 
   beforeAll(async () => {
@@ -37,6 +38,48 @@ describe('MiniShopStore API (e2e)', () => {
       });
   });
 
+  it('POST /api/auth/register creates a customer and returns a JWT', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        name: 'New Student',
+        email: 'NEW@student.com',
+        password: 'Password123!',
+      })
+      .expect(201);
+
+    expect(response.body.accessToken).toEqual(expect.any(String));
+    expect(response.body.tokenType).toBe('Bearer');
+    expect(response.body.user).toMatchObject({
+      name: 'New Student',
+      email: 'new@student.com',
+      role: 'customer',
+      isActive: true,
+    });
+    expect(response.body.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('POST /api/auth/login returns a JWT for valid credentials', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'ADMIN@example.com', password: 'Password123!' })
+      .expect(201);
+
+    expect(response.body.accessToken).toEqual(expect.any(String));
+    adminToken = response.body.accessToken;
+    expect(response.body.user).toMatchObject({
+      email: 'admin@example.com',
+      role: 'admin',
+    });
+  });
+
+  it('POST /api/auth/login rejects invalid credentials', () => {
+    return request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'alice@example.com', password: 'WrongPass123!' })
+      .expect(401);
+  });
+
   it('GET /api/products returns seeded products', () => {
     return request(app.getHttpServer())
       .get('/api/products')
@@ -50,6 +93,7 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/products validates input and creates a product', () => {
     return request(app.getHttpServer())
       .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Desk Lamp',
         description: 'A small lamp for a study desk.',
@@ -73,6 +117,7 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/products rejects invalid input with field details', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X', price: -1, category: 'home', stock: -5 });
 
     expect(response.status).toBe(400);
@@ -94,7 +139,7 @@ describe('MiniShopStore API (e2e)', () => {
       .get('/api/users')
       .expect(200)
       .expect(({ body }) => {
-        expect(body).toHaveLength(2);
+        expect(body).toHaveLength(3);
         expect(body[0]).toMatchObject({
           name: 'Alice Customer',
           email: 'alice@example.com',
@@ -106,11 +151,12 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/users creates a customer and lowercases the email', () => {
     return request(app.getHttpServer())
       .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Bob Student', email: 'BOB@example.com' })
       .expect(201)
       .expect(({ body }) => {
         expect(body).toMatchObject({
-          id: 3,
+          id: 4,
           name: 'Bob Student',
           email: 'bob@example.com',
           role: 'customer',
@@ -122,20 +168,22 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/users rejects duplicate emails', () => {
     return request(app.getHttpServer())
       .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Another Alice', email: 'ALICE@example.com' })
       .expect(409);
   });
 
-  it('POST /api/products is public when the admin key is removed', () => {
+  it('POST /api/products requires an admin JWT', () => {
     return request(app.getHttpServer())
       .post('/api/products')
       .send({ name: 'Unsafe Product', price: 10, category: 'home', stock: 1 })
-      .expect(201);
+      .expect(401);
   });
 
   it('POST /api/users rejects self-assigned admin roles', () => {
     return request(app.getHttpServer())
       .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Unsafe Admin',
         email: 'unsafe@example.com',

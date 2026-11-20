@@ -37,6 +37,8 @@ To inspect the data, register the same PostgreSQL server in pgAdmin and open the
 | Method | URL | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check that the API is running |
+| POST | `/api/auth/register` | Register a customer account |
+| POST | `/api/auth/login` | Log in and receive a JWT |
 | GET | `/api/products` | List all products |
 | GET | `/api/products?category=home` | Filter products by category |
 | GET | `/api/products/:id` | Get one product |
@@ -50,10 +52,13 @@ To inspect the data, register the same PostgreSQL server in pgAdmin and open the
 | PATCH | `/api/users/:id` | Update a user |
 | DELETE | `/api/users/:id` | Delete a user |
 
+Product and user write routes require an admin JWT. Read routes and `/api/auth/register` are public.
+
 ## Example request
 
 ```json
 POST /api/products
+Authorization: Bearer YOUR_ADMIN_JWT
 Content-Type: application/json
 
 {
@@ -71,16 +76,31 @@ Content-Type: application/json
 ## User example
 
 ```json
-POST /api/users
+POST /api/auth/register
 Content-Type: application/json
 
 {
   "name": "Bob Student",
-  "email": "bob@example.com"
+  "email": "bob@example.com",
+  "password": "Password123!"
 }
 ```
 
-User emails are normalized to lowercase and must be unique. Authentication and passwords are intentionally left for a later lesson.
+User emails are normalized to lowercase and must be unique. Passwords are hashed with bcrypt and never returned.
+
+## Login
+
+```json
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "Password123!"
+}
+```
+
+Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for admin write routes. The seeded demo admin is `admin@example.com` with password `Password123!`; change it before production.
 
 ## Security
 
@@ -88,8 +108,9 @@ User emails are normalized to lowercase and must be unique. Authentication and p
 - Requests are limited to 100 per minute per client.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows only the origins in `CORS_ORIGINS`.
-- Product and user CRUD routes are public for classroom testing.
-- Public user registration always creates an active `customer`; clients cannot self-assign `admin`.
+- Product creation, updates, and deletes require an admin JWT.
+- User creation, updates, and deletes require an admin JWT.
+- Public `/api/auth/register` always creates an active `customer`; clients cannot self-assign `admin`.
 
 ## Test the API
 
@@ -116,6 +137,7 @@ npm run build
 ```text
 DATABASE_URL=${{Postgres.DATABASE_URL}}
 NODE_ENV=production
+JWT_SECRET=<long-random-secret>
 CORS_ORIGINS=<your-frontend-origin>
 ```
 
@@ -125,4 +147,4 @@ For production, use the database connection details from Railway in pgAdmin if y
 
 ## Security note
 
-The API key guard has been removed to make classroom testing simple. This means anyone who can reach the API can create, update, or delete products and users. Do not use this public-write configuration for real customer data. The next teaching step is JWT authentication with hashed passwords and database-backed role authorization.
+The API key guard was replaced with JWT authentication. Passwords are hashed, admin-only write routes require a valid Bearer token, and `JWT_SECRET` must be a long random value in Railway.

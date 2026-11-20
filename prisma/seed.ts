@@ -1,8 +1,10 @@
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const demoPasswordHash = await bcrypt.hash('Password123!', 12);
   const products = [
     {
       name: 'Wireless Headphones',
@@ -45,27 +47,39 @@ async function main() {
     }
   }
 
-  await prisma.user.upsert({
-    where: { email: 'alice@example.com' },
-    update: {},
-    create: {
+  for (const user of [
+    {
       name: 'Alice Customer',
       email: 'alice@example.com',
-      role: 'customer',
-      isActive: true,
+      role: 'customer' as const,
     },
-  });
-
-  await prisma.user.upsert({
-    where: { email: 'admin@example.com' },
-    update: {},
-    create: {
+    {
       name: 'Admin User',
       email: 'admin@example.com',
-      role: 'admin',
-      isActive: true,
+      role: 'admin' as const,
     },
-  });
+  ]) {
+    const existingUser = await prisma.user.findUnique({
+      where: { email: user.email },
+    });
+
+    if (existingUser) {
+      if (!existingUser.passwordHash) {
+        await prisma.user.update({
+          where: { id: existingUser.id },
+          data: { passwordHash: demoPasswordHash },
+        });
+      }
+    } else {
+      await prisma.user.create({
+        data: {
+          ...user,
+          passwordHash: demoPasswordHash,
+          isActive: true,
+        },
+      });
+    }
+  }
 
   console.log('Database seed completed.');
 }

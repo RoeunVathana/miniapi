@@ -27,6 +27,10 @@
     {
       "name": "Users",
       "description": "Customer and admin user operations"
+    },
+    {
+      "name": "Authentication",
+      "description": "Customer registration and JWT login"
     }
   ],
   "paths": {
@@ -44,6 +48,74 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a customer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Customer registered and logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Log in and receive a JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "JWT issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -76,6 +148,7 @@
       "post": {
         "tags": ["Products"],
         "summary": "Create a product",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -100,6 +173,12 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
         }
       }
     },
@@ -131,6 +210,7 @@
       "patch": {
         "tags": ["Products"],
         "summary": "Update a product",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -152,6 +232,12 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -160,6 +246,7 @@
       "delete": {
         "tags": ["Products"],
         "summary": "Delete a product",
+        "security": [{"BearerAuth": []}],
         "responses": {
           "200": {
             "description": "Deleted product",
@@ -170,6 +257,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -204,7 +297,8 @@
       },
       "post": {
         "tags": ["Users"],
-        "summary": "Register a customer",
+        "summary": "Create a user record",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -228,6 +322,12 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
@@ -263,6 +363,7 @@
       "patch": {
         "tags": ["Users"],
         "summary": "Update a user",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -284,6 +385,12 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -292,6 +399,7 @@
       "delete": {
         "tags": ["Users"],
         "summary": "Delete a user",
+        "security": [{"BearerAuth": []}],
         "responses": {
           "200": {
             "description": "Deleted user",
@@ -303,6 +411,12 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -311,6 +425,14 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Use the accessToken returned by /auth/login or /auth/register. Admin role is required for write routes."
+      }
+    },
     "parameters": {
       "Id": {
         "name": "id",
@@ -366,6 +488,12 @@
       },
       "Conflict": {
         "description": "Email is already in use"
+      },
+      "Unauthorized": {
+        "description": "Missing, invalid, or expired JWT"
+      },
+      "Forbidden": {
+        "description": "The authenticated user does not have the admin role"
       }
     },
     "schemas": {
@@ -409,6 +537,35 @@
               }
             }
           }
+        }
+      },
+      "RegisterUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": {"type": "string", "minLength": 2, "maxLength": 100},
+          "email": {"type": "string", "format": "email"},
+          "password": {"type": "string", "minLength": 8, "maxLength": 72}
+        }
+      },
+      "LoginUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": {"type": "string", "format": "email"},
+          "password": {"type": "string", "minLength": 8, "maxLength": 72}
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": ["accessToken", "tokenType", "expiresIn", "user"],
+        "properties": {
+          "accessToken": {"type": "string"},
+          "tokenType": {"type": "string", "example": "Bearer"},
+          "expiresIn": {"type": "string", "example": "1h"},
+          "user": {"$ref": "#/components/schemas/User"}
         }
       },
       "Product": {
