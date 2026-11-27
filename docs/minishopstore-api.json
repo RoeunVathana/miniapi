@@ -3,7 +3,7 @@
   "info": {
     "title": "MiniShopStore API",
     "version": "1.0.0",
-    "description": "Teaching-friendly NestJS API for products and users. Data is stored in PostgreSQL through Prisma."
+    "description": "Teaching-friendly NestJS API for products and users. Data is stored in PostgreSQL through Prisma. All CRUD routes are public for testing. Register and login remain optional JWT teaching examples. No admin API key is required. Last verified against Railway on 2026-11-27."
   },
   "servers": [
     {
@@ -148,7 +148,6 @@
       "post": {
         "tags": ["Products"],
         "summary": "Create a product",
-        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -172,9 +171,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -207,7 +203,6 @@
       "patch": {
         "tags": ["Products"],
         "summary": "Update a product",
-        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -229,9 +224,6 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -240,7 +232,6 @@
       "delete": {
         "tags": ["Products"],
         "summary": "Delete a product",
-        "security": [{"BearerAuth": []}],
         "responses": {
           "200": {
             "description": "Deleted product",
@@ -251,9 +242,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -289,7 +277,6 @@
       "post": {
         "tags": ["Users"],
         "summary": "Create a user record",
-        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -313,9 +300,6 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
@@ -351,7 +335,6 @@
       "patch": {
         "tags": ["Users"],
         "summary": "Update a user",
-        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -373,9 +356,6 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -384,7 +364,6 @@
       "delete": {
         "tags": ["Users"],
         "summary": "Delete a user",
-        "security": [{"BearerAuth": []}],
         "responses": {
           "200": {
             "description": "Deleted user",
@@ -395,9 +374,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -412,7 +388,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Use the accessToken returned by /auth/login or /auth/register for write routes."
+        "description": "Optional teaching example. CRUD routes are public and do not require this token."
       }
     },
     "parameters": {

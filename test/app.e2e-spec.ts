@@ -8,7 +8,6 @@ import { createPrismaMock } from './prisma.mock';
 
 describe('MiniShopStore API (e2e)', () => {
   let app: INestApplication;
-  let authToken = '';
   const prismaMock = createPrismaMock();
 
   beforeAll(async () => {
@@ -66,7 +65,6 @@ describe('MiniShopStore API (e2e)', () => {
       .expect(201);
 
     expect(response.body.accessToken).toEqual(expect.any(String));
-    authToken = response.body.accessToken;
     expect(response.body.user).toMatchObject({
       email: 'alice@example.com',
       role: 'customer',
@@ -93,7 +91,6 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/products validates input and creates a product', () => {
     return request(app.getHttpServer())
       .post('/api/products')
-      .set('Authorization', `Bearer ${authToken}`)
       .send({
         name: 'Desk Lamp',
         description: 'A small lamp for a study desk.',
@@ -117,7 +114,6 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/products rejects invalid input with field details', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/products')
-      .set('Authorization', `Bearer ${authToken}`)
       .send({ name: 'X', price: -1, category: 'home', stock: -5 });
 
     expect(response.status).toBe(400);
@@ -151,7 +147,6 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/users creates a customer and lowercases the email', () => {
     return request(app.getHttpServer())
       .post('/api/users')
-      .set('Authorization', `Bearer ${authToken}`)
       .send({ name: 'Bob Student', email: 'BOB@example.com' })
       .expect(201)
       .expect(({ body }) => {
@@ -168,22 +163,20 @@ describe('MiniShopStore API (e2e)', () => {
   it('POST /api/users rejects duplicate emails', () => {
     return request(app.getHttpServer())
       .post('/api/users')
-      .set('Authorization', `Bearer ${authToken}`)
       .send({ name: 'Another Alice', email: 'ALICE@example.com' })
       .expect(409);
   });
 
-  it('POST /api/products requires a JWT', () => {
+  it('POST /api/products is public without a JWT', () => {
     return request(app.getHttpServer())
       .post('/api/products')
       .send({ name: 'Unsafe Product', price: 10, category: 'home', stock: 1 })
-      .expect(401);
+      .expect(201);
   });
 
   it('POST /api/users rejects the unsupported role field', () => {
     return request(app.getHttpServer())
       .post('/api/users')
-      .set('Authorization', `Bearer ${authToken}`)
       .send({
         name: 'Unsafe Admin',
         email: 'unsafe@example.com',

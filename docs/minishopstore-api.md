@@ -1,5 +1,7 @@
 # MiniShopStore API Guide
 
+Last verified against the Railway deployment on 2026-11-27.
+
 ## What this project teaches
 
 MiniShopStore is a beginner-friendly NestJS REST API. It demonstrates:
@@ -12,7 +14,7 @@ MiniShopStore is a beginner-friendly NestJS REST API. It demonstrates:
 - E2E API testing with Supertest
 - Basic API hardening with Helmet, throttling, and CORS
 
-The API stores products and users in PostgreSQL through Prisma. A migration and seed script are included so a student can create the database from pgAdmin and inspect the tables.
+The API stores products and users in PostgreSQL through Prisma. A migration and seed script are included so a student can create the database from pgAdmin and inspect the tables. CRUD routes are public for easy testing; login and registration remain optional JWT teaching examples.
 
 ## Run the project
 
@@ -65,8 +67,8 @@ npm run build
 - Each client is limited to 100 requests per minute.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows origins from `CORS_ORIGINS`.
-- Product creation, updates, and deletes require a valid JWT.
-- User creation, updates, and deletes require a valid JWT.
+- Product creation, updates, and deletes are public for teaching and testing.
+- User creation, updates, and deletes are public for teaching and testing.
 - Public `/api/auth/register` always creates an active customer.
 
 For production, set a long random value and do not commit it:
@@ -78,7 +80,7 @@ $env:CORS_ORIGINS="https://your-frontend.example"
 npm run start:prod
 ```
 
-The seeded demo user is `alice@example.com` with password `Password123!`. Change it before production. Never commit `JWT_SECRET`.
+The seeded demo user is `alice@example.com` with password `Password123!`. Change it before production if you keep the optional login example. No admin API key or JWT is required for CRUD testing.
 
 ## Endpoint reference
 
@@ -90,15 +92,15 @@ The seeded demo user is `alice@example.com` with password `Password123!`. Change
 | GET | `/api/products` | Public | List products |
 | GET | `/api/products?category=home` | Public | Filter products |
 | GET | `/api/products/:id` | Public | Get one product |
-| POST | `/api/products` | JWT | Create a product |
-| PATCH | `/api/products/:id` | JWT | Update a product |
-| DELETE | `/api/products/:id` | JWT | Delete a product |
+| POST | `/api/products` | Public | Create a product |
+| PATCH | `/api/products/:id` | Public | Update a product |
+| DELETE | `/api/products/:id` | Public | Delete a product |
 | GET | `/api/users` | Public | List users |
 | GET | `/api/users?role=admin` | Public | Filter users by role |
 | GET | `/api/users/:id` | Public | Get one user |
-| POST | `/api/users` | JWT | Create a user record |
-| PATCH | `/api/users/:id` | JWT | Update a user |
-| DELETE | `/api/users/:id` | JWT | Delete a user |
+| POST | `/api/users` | Public | Create a user record |
+| PATCH | `/api/users/:id` | Public | Update a user |
+| DELETE | `/api/users/:id` | Public | Delete a user |
 
 Railway route URLs:
 
@@ -136,11 +138,7 @@ Registration returns a JWT and creates a `customer`. Never send `role`, `isActiv
 }
 ```
 
-Copy the returned `accessToken` into this header for write routes:
-
-```http
-Authorization: Bearer YOUR_JWT
-```
+The returned token is optional and is not required for CRUD routes.
 
 ### Product insert: `POST /api/products`
 
@@ -153,13 +151,13 @@ Authorization: Bearer YOUR_JWT
 | `stock` | integer | Yes | 0-1,000,000 |
 | `imageUrl` | URL string | No | Must be a valid URL |
 
-Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert requires a JWT.
+Do not send `id`, `createdAt`, or `updatedAt` when inserting a product. Product insert is public for teaching and testing.
 
 ### Product update: `PATCH /api/products/:id`
 
 The body can contain any combination of the product keys above. All fields are optional, but at least one valid field should be sent.
 
-### User insert: `POST /api/users` (authenticated)
+### User insert: `POST /api/users` (public)
 
 | Key | Type | Required | Rules |
 | --- | --- | --- | --- |
@@ -170,7 +168,7 @@ The API lowercases the email and assigns `role: "customer"` and `isActive: true`
 
 ### User update: `PATCH /api/users/:id`
 
-User update requires a JWT. Accepted optional keys are:
+User update is public. Accepted optional keys are:
 
 ```json
 {
@@ -193,10 +191,9 @@ User update requires a JWT. Accepted optional keys are:
 1. Choose the route and HTTP method.
 2. Add `/api` before the route when using the deployed URL.
 3. Add `Content-Type: application/json` for POST and PATCH requests.
-4. Log in and copy the JWT for protected write routes.
-5. Add `Authorization: Bearer YOUR_JWT` to protected requests.
-6. Send only the documented JSON keys.
-7. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `401` for missing/invalid tokens, `404` for a missing record, and `409` for a duplicate email.
+4. Optionally test login/register; CRUD routes do not need a JWT.
+5. Send only the documented JSON keys.
+6. Check the response status: `200` for reads/updates/deletes, `201` for inserts, `400` for validation, `404` for a missing record, and `409` for a duplicate email.
 
 ### Common 400 response
 
@@ -218,7 +215,6 @@ User update requires a JWT. Accepted optional keys are:
 
 ```http
 POST /api/products
-Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
@@ -250,7 +246,6 @@ The server lowercases the email, assigns the `customer` role, sets `isActive` to
 
 ```http
 PATCH /api/users/1
-Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
@@ -264,10 +259,10 @@ Content-Type: application/json
 2. Follow a request into `ProductsController` or `UsersController`.
 3. Move through the controller into the service.
 4. Change a DTO validation rule and observe the HTTP 400 response.
-5. Read `AuthService`, `JwtAuthGuard`, and `RolesGuard` to understand login and authorization.
+5. Read `AuthService` if you want to teach optional login; CRUD writes are public.
 6. Add a new route and write an e2e test for it.
 7. Open the PostgreSQL tables in pgAdmin and compare them with the Prisma schema.
 
 ## Production roadmap
 
-This project includes JWT authentication. A production application should still add refresh tokens, password reset/email verification, role authorization if needed, secret management, audit logging, account lockout policies, and HTTPS.
+This project keeps optional JWT login for teaching. A production application should add refresh tokens, password reset/email verification, role authorization, secret management, audit logging, account lockout policies, and HTTPS.

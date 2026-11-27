@@ -52,13 +52,12 @@ To inspect the data, register the same PostgreSQL server in pgAdmin and open the
 | PATCH | `/api/users/:id` | Update a user |
 | DELETE | `/api/users/:id` | Delete a user |
 
-Product and user write routes require a valid JWT. Read routes and `/api/auth/register` are public.
+All product and user CRUD routes are public for easy student testing. Login and register remain optional JWT teaching examples, but CRUD requests do not need a Bearer token.
 
 ## Example request
 
 ```json
 POST /api/products
-Authorization: Bearer YOUR_JWT
 Content-Type: application/json
 
 {
@@ -104,7 +103,7 @@ Content-Type: application/json
 }
 ```
 
-Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for write routes. The seeded demo user is `alice@example.com` with password `Password123!`; change it before production.
+The seeded demo user is `alice@example.com` with password `Password123!`; change it before production if you keep the optional login example.
 
 ## Security
 
@@ -112,8 +111,8 @@ Use the returned `accessToken` as `Authorization: Bearer <accessToken>` for writ
 - Requests are limited to 100 per minute per client.
 - JSON and form bodies are limited to 100 KB.
 - CORS allows only the origins in `CORS_ORIGINS`.
-- Product creation, updates, and deletes require a valid JWT.
-- User creation, updates, and deletes require a valid JWT.
+- Product creation, updates, and deletes are public for teaching and testing.
+- User creation, updates, and deletes are public for teaching and testing.
 - Public `/api/auth/register` always creates an active `customer`.
 
 ## Test the API
@@ -151,4 +150,4 @@ For production, use the database connection details from Railway in pgAdmin if y
 
 ## Security note
 
-The API key guard was replaced with JWT authentication. Passwords are hashed, write routes require a valid Bearer token, and `JWT_SECRET` must be a long random value in Railway.
+The API key and JWT guards are not required for CRUD testing. Login and registration remain optional JWT examples; passwords are hashed if those routes are used.

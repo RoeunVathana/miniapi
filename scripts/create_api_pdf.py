@@ -244,6 +244,7 @@ def build_story():
             p("A practical reference for learning NestJS modules, controllers, services, DTO validation, HTTP testing, and introductory API security.", "BodyCustom"),
             Spacer(1, 4 * mm),
             p("The project uses PostgreSQL through Prisma. A migration and seed script make the database easy to inspect in pgAdmin.", "SmallCustom"),
+            p("Last verified against Railway on 2026-11-27. No admin API key or JWT is required for CRUD testing.", "SmallCustom"),
             Spacer(1, 4 * mm),
             p("Railway testing URL: https://miniapi-production-3e1bc0d9.up.railway.app/api", "SmallCustom"),
             Spacer(1, 17 * mm),
@@ -266,11 +267,10 @@ def build_story():
             code("GET https://miniapi-production-3e1bc0d9.up.railway.app/api/health"),
             p("The seeded API returns three products and two users. The request examples in requests.http can be opened in VS Code with a REST client extension.", "BodyCustom"),
             p("For local setup, create a database named minishopstore in pgAdmin, set DATABASE_URL in .env, then run the migration and seed commands.", "BodyCustom"),
-            p("The OpenAPI JSON file is docs/minishopstore-api.json. Import it into Swagger UI or Postman. Register and login are public; write routes require a valid JWT.", "BodyCustom"),
+            p("The OpenAPI JSON file is docs/minishopstore-api.json. Import it into Swagger UI or Postman. CRUD routes are public; register and login remain optional JWT teaching examples. No admin API key is required.", "BodyCustom"),
             p("Deployment client settings:", "H2Custom"),
             code('{"baseUrl":"https://miniapi-production-3e1bc0d9.up.railway.app/api",\n'
-                 ' "healthUrl":"https://miniapi-production-3e1bc0d9.up.railway.app/api/health",\n'
-                 ' "tokenHeader":"Authorization"}'),
+                 ' "healthUrl":"https://miniapi-production-3e1bc0d9.up.railway.app/api/health"}'),
         ]
     )
 
@@ -280,15 +280,15 @@ def build_story():
         ("Throttling", "Limits each client to 100 requests per minute."),
         ("Body size", "Rejects JSON and form bodies over 100 KB."),
         ("CORS", "Allows only origins listed in CORS_ORIGINS."),
-        ("JWT auth", "Login returns a one-hour Bearer token; passwords are bcrypt-hashed."),
-        ("Authenticated writes", "Product and user writes require a valid JWT."),
-        ("Registration", "Always creates an active customer; no self-assigned admin role."),
+        ("Optional JWT", "Login can return a one-hour token for teaching; CRUD does not require it."),
+        ("Public CRUD", "Product and user reads and writes are available for direct testing."),
+        ("Registration", "Always creates an active customer; the request cannot assign a role."),
     ]
     story.append(make_table(["Protection", "What it does"], security_rows, [38 * mm, 132 * mm]))
     story.extend(
         [
             Spacer(1, 4 * mm),
-            p("Set a long random JWT_SECRET and a real CORS_ORIGINS value in Railway. Change the seeded demo user password before production.", "BodyCustom"),
+            p("Set a real CORS_ORIGINS value in Railway. Keep JWT_SECRET configured while the optional login/register routes are enabled.", "BodyCustom"),
         ]
     )
 
@@ -299,21 +299,21 @@ def build_story():
         ("POST", "/api/auth/login", "Public", "Return a JWT"),
         ("GET", "/api/products", "Public", "List or filter products"),
         ("GET", "/api/products/:id", "Public", "Get one product"),
-        ("POST", "/api/products", "JWT", "Create a product"),
-        ("PATCH", "/api/products/:id", "JWT", "Update a product"),
-        ("DELETE", "/api/products/:id", "JWT", "Delete a product"),
+        ("POST", "/api/products", "Public", "Create a product"),
+        ("PATCH", "/api/products/:id", "Public", "Update a product"),
+        ("DELETE", "/api/products/:id", "Public", "Delete a product"),
         ("GET", "/api/users", "Public", "List or filter users"),
         ("GET", "/api/users/:id", "Public", "Get one user"),
-        ("POST", "/api/users", "JWT", "Create a user"),
-        ("PATCH", "/api/users/:id", "JWT", "Update a user"),
-        ("DELETE", "/api/users/:id", "JWT", "Delete a user"),
+        ("POST", "/api/users", "Public", "Create a user"),
+        ("PATCH", "/api/users/:id", "Public", "Update a user"),
+        ("DELETE", "/api/users/:id", "Public", "Delete a user"),
     ]
     story.append(make_table(["Method", "Route", "Auth", "Purpose"], endpoint_rows, [18 * mm, 58 * mm, 30 * mm, 64 * mm]))
 
     story.extend([p("4. JSON keys and request process", "H1Custom")])
     story.extend(
         [
-            p("Every POST and PATCH request uses Content-Type: application/json. Send only the documented keys. Extra keys are rejected so students can see DTO validation clearly.", "BodyCustom"),
+            p("Every POST and PATCH request uses Content-Type: application/json. Send only the documented keys. Extra keys are rejected so students can see DTO validation clearly. CRUD requests do not need JWT.", "BodyCustom"),
             p("Railway route URLs:", "H2Custom"),
             code("POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/register\n"
                  "POST https://miniapi-production-3e1bc0d9.up.railway.app/api/auth/login"),
@@ -330,7 +330,7 @@ def build_story():
             p("Registration returns a JWT and always creates a customer.", "SmallCustom"),
             p("Login: POST /api/auth/login", "H2Custom"),
             code('{"email":"alice@example.com","password":"Password123!"}'),
-            p("Copy accessToken into Authorization: Bearer YOUR_JWT for write routes.", "SmallCustom"),
+            p("The accessToken is optional for this teaching API; CRUD routes are public.", "SmallCustom"),
             p("Product insert: POST /api/products", "H2Custom"),
             make_table(
                 ["Key", "Type", "Required", "Rules"],
@@ -344,8 +344,8 @@ def build_story():
                 ],
                 [32 * mm, 35 * mm, 25 * mm, 78 * mm],
             ),
-            p("Product POST, PATCH, and DELETE require a JWT. Do not send id, createdAt, or updatedAt in an insert body.", "SmallCustom"),
-            p("User insert: POST /api/users (authenticated)", "H2Custom"),
+            p("Product POST, PATCH, and DELETE are public. Do not send id, createdAt, or updatedAt in an insert body.", "SmallCustom"),
+            p("User insert: POST /api/users (public)", "H2Custom"),
             make_table(
                 ["Key", "Type", "Required", "Rules"],
                 [
@@ -355,7 +355,7 @@ def build_story():
                 [32 * mm, 35 * mm, 25 * mm, 78 * mm],
             ),
             p("The user route lowercases the email and assigns customer role. Use /api/auth/register for public registration with a password.", "SmallCustom"),
-            p("User update: PATCH /api/users/:id (authenticated)", "H2Custom"),
+            p("User update: PATCH /api/users/:id (public)", "H2Custom"),
             code('{"name":"Updated Student","email":"updated@example.com",\n'
                  ' "isActive":true}'),
             p("Query and path keys", "H2Custom"),
@@ -368,7 +368,7 @@ def build_story():
                 ],
                 [27 * mm, 31 * mm, 57 * mm, 55 * mm],
             ),
-            p("Request process: choose the method and route, add /api, login for a JWT, add Authorization: Bearer YOUR_JWT to protected writes, add the JSON header, send documented keys, then check the status code. 200 means read/update/delete succeeded, 201 means insert succeeded, 400 means validation failed, 401 means the token is missing or invalid, 404 means the record was not found, and 409 means the email is already used.", "BodyCustom"),
+            p("Request process: choose the method and route, add /api, add the JSON header, send documented keys, then check the status code. Login and registration can be tested separately, but CRUD does not need a token. 200 means read/update/delete succeeded, 201 means insert succeeded, 400 means validation failed, 404 means the record was not found, and 409 means the email is already used.", "BodyCustom"),
             p("Common 400 response:", "H2Custom"),
             code('{"statusCode":400,"error":"Bad Request",\n'
                  ' "message":"Validation failed",\n'
@@ -385,11 +385,10 @@ def build_story():
             '{"email":"alice@example.com","password":"Password123!"}'
         )
     )
-    story.extend([p("Create a product with the returned token:", "H2Custom")])
+    story.extend([p("Create a product without a token:", "H2Custom")])
     story.append(
         code(
             "POST /api/products\n"
-            "Authorization: Bearer YOUR_JWT\n"
             "Content-Type: application/json\n\n"
             '{"name":"Mechanical Keyboard","price":79.99,\n'
             ' "category":"electronics","stock":15}'
@@ -408,7 +407,6 @@ def build_story():
     story.append(
         code(
             "PATCH /api/users/1\n"
-            "Authorization: Bearer YOUR_JWT\n"
             "Content-Type: application/json\n\n"
             '{"isActive":false}'
         )
@@ -420,7 +418,7 @@ def build_story():
         ("2", "ProductsController", "Routes, params, query, request bodies"),
         ("3", "ProductsService", "Business logic and Prisma queries"),
         ("4", "DTO files", "Validation rules and HTTP 400 responses"),
-        ("5", "AuthService and guard", "JWT login and authenticated writes"),
+        ("5", "AuthService and guard", "Optional JWT login and public writes"),
         ("6", "app.e2e-spec.ts", "Automated API behavior tests"),
     ]
     story.append(make_table(["Step", "File or topic", "Learning goal"], lesson_rows, [15 * mm, 65 * mm, 90 * mm]))
@@ -428,6 +426,7 @@ def build_story():
     story.extend(
         [
             PageBreak(),
+            Spacer(1, 10 * mm),
             p("7. Production roadmap", "H1Custom"),
             bullet("Use PostgreSQL through Prisma and inspect the tables with pgAdmin."),
             bullet("Add refresh tokens, password reset, and email verification."),
